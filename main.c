@@ -25,27 +25,30 @@ int main(){
   static char buf[1 << 16];
 
   //Canva
-  int scale = 5;
+  int scale = 6;
   int width = 12 * scale;
   int heigth = 6 * scale;
 
   //Color
-  struct Color c1 = {255, 0, 0};
-  struct Color c2 = {0, 255, 0};
-  struct Color c3 = {0, 0, 255};
+  struct Color c1 = {0, 255, 255};
+  struct Color c2 = {255, 255, 0};
+  struct Color c3 = {255, 0, 255};
 
   //Triangle
-
   double cx = width / 2.0;
   double cy = heigth / 2.0;
   double r = width / 2.0 - 0.5;
   struct Point points[] = {
-    {cx,             cy - r / 2, c1},
-    {cx - r * 0.866, cy + r / 4, c2},
-    {cx + r * 0.866, cy + r / 4, c3},
+    {cx                  , cy - r / 2, c1},
+    {cx - r * cos(M_PI/6), cy + r / 4, c2},
+    {cx + r * cos(M_PI/6), cy + r / 4, c3},
   };
+  //Frame
+  int frameRate = 60;
+  
   //Rotation step
-  double theta = M_PI / 100.0;
+  double rotationPerSec = 1.5;
+  double theta = (M_PI / rotationPerSec) / frameRate;
   
   //This function allow to store output stream inside a buffer before displaying it in the terminal
   //It does accelerate the proccess compare to printing each character
@@ -81,7 +84,7 @@ int main(){
       printf("\n");
     }
     fflush(stdout);
-    usleep(16 * 1000);
+    usleep(1e6 / frameRate); //usleep in microseconds
     rotateShape(3,points,theta,cx,cy);
   }
   return 0;
