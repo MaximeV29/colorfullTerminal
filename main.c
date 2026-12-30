@@ -34,9 +34,9 @@ int main(){
   int heigth = 6 * scale;
 
   //Color
-  struct Color c1 = {0, 255, 255};
-  struct Color c2 = {255, 255, 0};
-  struct Color c3 = {255, 0, 255};
+  struct Color c1 = {200, 200, 0};
+  struct Color c2 = {0, 200, 200};  
+  struct Color c3 = {200, 0, 200};     
 
   //Triangle
   double cx = width / 2.0;
@@ -113,9 +113,9 @@ struct Color lerpColor(struct Color c1, struct Color c2, struct Color c3,
   ///Interpolate the Color of the current pixel
   return (struct Color)
     {
-      .r = c1.r * lambda1 + c2.r * lambda2 + c3.r * lambda3,
-      .g = c1.g * lambda1 + c2.g * lambda2 + c3.g * lambda3,
-      .b = c1.b * lambda1 + c2.b * lambda2 + c3.b * lambda3,
+      .r = sqrt(c1.r * c1.r * lambda1 + c2.r * c2.r * lambda2 + c3.r * c3.r * lambda3),
+      .g = sqrt(c1.g * c1.g * lambda1 + c2.g * c2.g * lambda2 + c3.g * c3.g * lambda3),
+      .b = sqrt(c1.b * c1.b * lambda1 + c2.b * c2.b * lambda2 + c3.b * c3.b * lambda3),
     };
 }
 
