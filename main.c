@@ -15,10 +15,14 @@ struct Point{
   struct Color c;
 };
 
+//Function declaration
 struct Color lerpColor(struct Color c1, struct Color c2, struct Color c3,
 		       double lambda1, double lambda2, double lambda3);
-
 void rotateShape(int size, struct Point* points, double theta, double cx, double cy);
+float smoothstep (float edge0, float edge1, float x);
+float clamp(float x, float lowerlimit, float upperlimit);
+
+
 
 int main(){
   //Buffer for the stdout stream
@@ -77,9 +81,14 @@ int main(){
 	    printf("\033[0m ");
 	    continue;
 	  }
+	//Smoothing the barycentric coordinate
+	lambda1 = smoothstep(0.0, 1.0, lambda1);
+	lambda2 = smoothstep(0.0, 1.0, lambda2);
+	lambda3 = smoothstep(0.0, 1.0, lambda3);
 	//Interpolation
-	struct Color c = lerpColor(p1.c, p2.c, p3.c, lambda1, lambda2, lambda3); 
-	printf("\033[48;2;%d;%d;%dm \033[0m", c.r, c.g, c.b);
+	struct Color c = lerpColor(p1.c, p2.c, p3.c, lambda1, lambda2, lambda3);
+	printf("\033[38;2;%d;%d;%d;48;2;%d;%d;%dm▌\033[0m", c.r, c.g, c.b, c.r, c.g, c.b);
+	//printf("\033[48;2;%d;%d;%dm \033[0m", c.r, c.g, c.b);
       }
       printf("\n");
     }
@@ -100,6 +109,18 @@ struct Color lerpColor(struct Color c1, struct Color c2, struct Color c3,
       .g = c1.g * lambda1 + c2.g * lambda2 + c3.g * lambda3,
       .b = c1.b * lambda1 + c2.b * lambda2 + c3.b * lambda3,
     };
+}
+
+float smoothstep (float edge0, float edge1, float x) {
+  // Scale, and clamp x to 0..1 range
+  x = clamp((x - edge0) / (edge1 - edge0), 0.0, 1.0);
+  return 6.0f * pow(x,5) - 15 * pow(x,4) + 10 * pow(x,3);
+}
+
+float clamp(float x, float lowerlimit, float upperlimit) {
+  if (x < lowerlimit) return lowerlimit;
+  if (x > upperlimit) return upperlimit;
+  return x;
 }
 
 void rotateShape(int size, struct Point* points, double theta, double cx, double cy)
