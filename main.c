@@ -21,7 +21,7 @@ struct Color lerpColor(struct Color c1, struct Color c2, struct Color c3,
 void rotateShape(int size, struct Point* points, double theta, double cx, double cy);
 float smoothstep (float edge0, float edge1, float x);
 float clamp(float x, float lowerlimit, float upperlimit);
-
+void computeBarycentricCoordinate(int size, struct Point* vertex, struct Point pixel, double* lambdas);
 
 
 int main(){
@@ -29,7 +29,7 @@ int main(){
   static char buf[1 << 16];
 
   //Canva
-  int scale = 6;
+  int scale = 10;
   int width = 12 * scale;
   int heigth = 6 * scale;
 
@@ -64,30 +64,37 @@ int main(){
     printf("\033[H");
     for(int y = 0; y < heigth; y++){
       for(int x = 0; x < width; x++){
-	struct Point p1 = points[0]; 
-	struct Point p2 = points[1];
-	struct Point p3 = points[2];
-	double xc = x + 0.5;
-	double yc = y + 0.5;
+	struct Point leftRect = {x + 0.25, y + 0.5, {0,0,0}};
+	struct Point rigthRect = {x + 0.75, y + 0.5, {0,0,0}};	
 	//Barycentric coordinates
-	double lambda1 = ((p2.y - p3.y) * (xc - p3.x) + (p3.x - p2.x) * (yc - p3.y)) /
-	  ((p2.y - p3.y) * (p1.x - p3.x) + (p3.x - p2.x) * (p1.y - p3.y));
-	double lambda2 = ((p3.y - p1.y) * (xc - p3.x) + (p1.x - p3.x) * (yc - p3.y)) /
-	  ((p2.y - p3.y) * (p1.x - p3.x) + (p3.x - p2.x) * (p1.y - p3.y));
-	double lambda3 = 1 - lambda1 - lambda2;
+	double lambdas1[3];
+	computeBarycentricCoordinate(3, points, leftRect, lambdas1);
+	double lambdas2[3];
+	computeBarycentricCoordinate(3, points, rigthRect, lambdas2);
 	//Value out of the triangle
-	if (lambda1 < -1e-9 || lambda2 < -1e-9 || lambda3 < -1e-9)
+	bool leftOut  = lambdas1[0] < -1e-9 || lambdas1[1] < -1e-9 || lambdas1[2] < -1e-9;
+	bool rigthOut = lambdas2[0] < -1e-9 || lambdas2[1] < -1e-9 || lambdas2[2] < -1e-9;
+	if (leftOut && rigthOut)
 	  {
-	    printf("\033[0m ");
+	    printf(" ");
 	    continue;
 	  }
 	//Smoothing the barycentric coordinate
-	lambda1 = smoothstep(0.0, 1.0, lambda1);
-	lambda2 = smoothstep(0.0, 1.0, lambda2);
-	lambda3 = smoothstep(0.0, 1.0, lambda3);
+	for(int i = 0; i < 3; i++)
+	  {
+	    lambdas1[i] = smoothstep(0.0, 1.0, lambdas1[i]);
+	    lambdas2[i] = smoothstep(0.0, 1.0, lambdas2[i]);
+	  }
 	//Interpolation
-	struct Color c = lerpColor(p1.c, p2.c, p3.c, lambda1, lambda2, lambda3);
-	printf("\033[38;2;%d;%d;%d;48;2;%d;%d;%dm▌\033[0m", c.r, c.g, c.b, c.r, c.g, c.b);
+	struct Color cLeft   = lerpColor(points[0].c, points[1].c, points[2].c, lambdas1[0] , lambdas1[1], lambdas1[2]);
+	struct Color cRigth  = lerpColor(points[0].c, points[1].c, points[2].c, lambdas2[0] , lambdas2[1], lambdas2[2]);
+	//Only one character per cell: keep the default background on the half outside
+	if (rigthOut)
+	  printf("\033[38;2;%d;%d;%dm▌\033[0m", cLeft.r, cLeft.g, cLeft.b);
+	else if (leftOut)
+	  printf("\033[38;2;%d;%d;%dm▐\033[0m", cRigth.r, cRigth.g, cRigth.b);
+	else
+	  printf("\033[38;2;%d;%d;%d;48;2;%d;%d;%dm▌\033[0m", cLeft.r, cLeft.g, cLeft.b, cRigth.r, cRigth.g, cRigth.b);
 	//printf("\033[48;2;%d;%d;%dm \033[0m", c.r, c.g, c.b);
       }
       printf("\n");
@@ -132,3 +139,13 @@ void rotateShape(int size, struct Point* points, double theta, double cx, double
     points[i].y = cy + (x * sin(theta) + y * cos(theta)) / 2;
   }
 }
+
+void computeBarycentricCoordinate(int size, struct Point* vertex, struct Point pixel,double* lambdas)
+{
+  lambdas[0] = ((vertex[1].y - vertex[2].y) * (pixel.x - vertex[2].x) + (vertex[2].x - vertex[1].x) * (pixel.y - vertex[2].y)) /
+     ((vertex[1].y - vertex[2].y) * (vertex[0].x - vertex[2].x) + (vertex[2].x - vertex[1].x) * (vertex[0].y - vertex[2].y)); 
+  lambdas[1] = ((vertex[2].y - vertex[0].y) * (pixel.x - vertex[2].x) + (vertex[0].x - vertex[2].x) * (pixel.y - vertex[2].y)) /
+     ((vertex[1].y - vertex[2].y) * (vertex[0].x - vertex[2].x) + (vertex[2].x - vertex[1].x) * (vertex[0].y - vertex[2].y));
+  lambdas[2] = 1 - lambdas[0] - lambdas[1];
+}
+
