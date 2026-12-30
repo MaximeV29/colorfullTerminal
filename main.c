@@ -43,9 +43,9 @@ int main(){
   double cy = heigth / 2.0;
   double r = width / 2.0 - 0.5;
   struct Point points[] = {
-    {cx                  , cy - r / 2, c1},
-    {cx - r * cos(M_PI/6), cy + r / 4, c2},
-    {cx + r * cos(M_PI/6), cy + r / 4, c3},
+    {cx + r * cos(M_PI/2), cy - r / 2 * sin(M_PI/2), c1},
+    {cx - r * cos(M_PI/6), cy + r / 2 * sin(M_PI/6), c2},
+    {cx + r * cos(M_PI/6), cy + r / 2 * sin(M_PI/6), c3},
   };
   //Frame
   int frameRate = 60;
@@ -64,17 +64,17 @@ int main(){
     printf("\033[H");
     for(int y = 0; y < heigth; y++){
       for(int x = 0; x < width; x++){
-	struct Point leftRect = {x + 0.25, y + 0.5, {0,0,0}};
-	struct Point rigthRect = {x + 0.75, y + 0.5, {0,0,0}};	
+	struct Point topSquare = {x + 0.5, y + 0.25, {0,0,0}};
+	struct Point botSquare = {x + 0.5, y + 0.75, {0,0,0}};	
 	//Barycentric coordinates
 	double lambdas1[3];
-	computeBarycentricCoordinate(3, points, leftRect, lambdas1);
+	computeBarycentricCoordinate(3, points, topSquare, lambdas1);
 	double lambdas2[3];
-	computeBarycentricCoordinate(3, points, rigthRect, lambdas2);
+	computeBarycentricCoordinate(3, points, botSquare, lambdas2);
 	//Value out of the triangle
-	bool leftOut  = lambdas1[0] < -1e-9 || lambdas1[1] < -1e-9 || lambdas1[2] < -1e-9;
-	bool rigthOut = lambdas2[0] < -1e-9 || lambdas2[1] < -1e-9 || lambdas2[2] < -1e-9;
-	if (leftOut && rigthOut)
+	bool topOut  = lambdas1[0] < -1e-9 || lambdas1[1] < -1e-9 || lambdas1[2] < -1e-9;
+	bool botOut = lambdas2[0] < -1e-9 || lambdas2[1] < -1e-9 || lambdas2[2] < -1e-9;
+	if (topOut && botOut)
 	  {
 	    printf(" ");
 	    continue;
@@ -86,15 +86,15 @@ int main(){
 	    lambdas2[i] = smoothstep(0.0, 1.0, lambdas2[i]);
 	  }
 	//Interpolation
-	struct Color cLeft   = lerpColor(points[0].c, points[1].c, points[2].c, lambdas1[0] , lambdas1[1], lambdas1[2]);
-	struct Color cRigth  = lerpColor(points[0].c, points[1].c, points[2].c, lambdas2[0] , lambdas2[1], lambdas2[2]);
+	struct Color cTop   = lerpColor(points[0].c, points[1].c, points[2].c, lambdas1[0] , lambdas1[1], lambdas1[2]);
+	struct Color cBot  = lerpColor(points[0].c, points[1].c, points[2].c, lambdas2[0] , lambdas2[1], lambdas2[2]);
 	//Only one character per cell: keep the default background on the half outside
-	if (rigthOut)
-	  printf("\033[38;2;%d;%d;%dm▌\033[0m", cLeft.r, cLeft.g, cLeft.b);
-	else if (leftOut)
-	  printf("\033[38;2;%d;%d;%dm▐\033[0m", cRigth.r, cRigth.g, cRigth.b);
+	if (topOut)
+	  printf("\033[38;2;%d;%d;%dm▄\033[0m", cBot.r, cBot.g, cBot.b);
+	else if (botOut)
+	  printf("\033[38;2;%d;%d;%dm▀\033[0m", cTop.r, cTop.g, cTop.b);
 	else
-	  printf("\033[38;2;%d;%d;%d;48;2;%d;%d;%dm▌\033[0m", cLeft.r, cLeft.g, cLeft.b, cRigth.r, cRigth.g, cRigth.b);
+	  printf("\033[38;2;%d;%d;%d;48;2;%d;%d;%dm▀\033[0m", cTop.r, cTop.g, cTop.b, cBot.r, cBot.g, cBot.b);
 	//printf("\033[48;2;%d;%d;%dm \033[0m", c.r, c.g, c.b);
       }
       printf("\n");
@@ -108,7 +108,8 @@ int main(){
 }
 
 struct Color lerpColor(struct Color c1, struct Color c2, struct Color c3,
-		       double lambda1, double lambda2, double lambda3){
+		       double lambda1, double lambda2, double lambda3)
+{
   ///Interpolate the Color of the current pixel
   return (struct Color)
     {
@@ -118,13 +119,15 @@ struct Color lerpColor(struct Color c1, struct Color c2, struct Color c3,
     };
 }
 
-float smoothstep (float edge0, float edge1, float x) {
+float smoothstep (float edge0, float edge1, float x)
+{
   // Scale, and clamp x to 0..1 range
   x = clamp((x - edge0) / (edge1 - edge0), 0.0, 1.0);
   return 6.0f * pow(x,5) - 15 * pow(x,4) + 10 * pow(x,3);
 }
 
-float clamp(float x, float lowerlimit, float upperlimit) {
+float clamp(float x, float lowerlimit, float upperlimit)
+{
   if (x < lowerlimit) return lowerlimit;
   if (x > upperlimit) return upperlimit;
   return x;
