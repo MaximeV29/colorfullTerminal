@@ -83,6 +83,7 @@ int main(){
       }
       printf("\n");
     }
+    //Flush the stream to print when the full canva is draw
     fflush(stdout);
     usleep(1e6 / frameRate); //usleep in microseconds
     rotateShape(3,points,theta,cx,cy);
