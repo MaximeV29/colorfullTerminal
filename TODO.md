@@ -1,6 +1,6 @@
-#Idea of dev
+# Idea of dev
 
-- Used the following ANSI character "▋" U+258C + collored the background to have a higher resolution
+- Used the following ANSI character "▌" U+258C + collored the background to have a higher resolution
 - Used another method to interpolate --> such as 3*t^2 - 2*t^3
 - Display other shape :
   * Add the possibility to input more than 3 points
