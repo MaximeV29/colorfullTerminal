@@ -15,14 +15,21 @@ struct Point{
   struct Color c;
 };
 
+struct Vector2D{
+  double x;
+  double y;
+};
+
 //Function declaration
 struct Color lerpColor(struct Color c1, struct Color c2, struct Color c3,
 		       double lambda1, double lambda2, double lambda3);
 void rotateShape(int size, struct Point* points, double theta, double cx, double cy);
 float smoothstep (float edge0, float edge1, float x);
 float clamp(float x, float lowerlimit, float upperlimit);
-void computeBarycentricCoordinate(int size, struct Point* vertex, struct Point pixel, double* lambdas);
-
+double cotangent (struct Point a, struct Point b, struct Point c);
+double scalarProduct(struct Vector2D a, struct Vector2D b);
+double crossProduct(struct Vector2D a, struct Vector2D b);
+void computeBarycentric(int size, struct Point* vertex, struct Point pixel, double* lambdas);
 
 int main(){
   //Buffer for the stdout stream
@@ -47,6 +54,7 @@ int main(){
     {cx - r * cos(M_PI/6), cy + r / 2 * sin(M_PI/6), c2},
     {cx + r * cos(M_PI/6), cy + r / 2 * sin(M_PI/6), c3},
   };
+  //TODO automatiser le nombre de point genre inclure une variable size
   //Frame
   int frameRate = 60;
   
@@ -68,9 +76,9 @@ int main(){
 	struct Point botSquare = {x + 0.5, y + 0.75, {0,0,0}};	
 	//Barycentric coordinates
 	double lambdas1[3];
-	computeBarycentricCoordinate(3, points, topSquare, lambdas1);
+	computeBarycentric(3, points, topSquare, lambdas1);
 	double lambdas2[3];
-	computeBarycentricCoordinate(3, points, botSquare, lambdas2);
+	computeBarycentric(3, points, botSquare, lambdas2);
 	//Value out of the triangle
 	bool topOut  = lambdas1[0] < -1e-9 || lambdas1[1] < -1e-9 || lambdas1[2] < -1e-9;
 	bool botOut = lambdas2[0] < -1e-9 || lambdas2[1] < -1e-9 || lambdas2[2] < -1e-9;
@@ -113,9 +121,9 @@ struct Color lerpColor(struct Color c1, struct Color c2, struct Color c3,
   ///Interpolate the Color of the current pixel
   return (struct Color)
     {
-      .r = sqrt(c1.r * c1.r * lambda1 + c2.r * c2.r * lambda2 + c3.r * c3.r * lambda3),
-      .g = sqrt(c1.g * c1.g * lambda1 + c2.g * c2.g * lambda2 + c3.g * c3.g * lambda3),
-      .b = sqrt(c1.b * c1.b * lambda1 + c2.b * c2.b * lambda2 + c3.b * c3.b * lambda3),
+      .r = int(round(sqrt(c1.r * c1.r * lambda1 + c2.r * c2.r * lambda2 + c3.r * c3.r * lambda3))),
+      .g = int(round(sqrt(c1.g * c1.g * lambda1 + c2.g * c2.g * lambda2 + c3.g * c3.g * lambda3))),
+      .b = int(round(sqrt(c1.b * c1.b * lambda1 + c2.b * c2.b * lambda2 + c3.b * c3.b * lambda3))),
     };
 }
 
@@ -143,12 +151,44 @@ void rotateShape(int size, struct Point* points, double theta, double cx, double
   }
 }
 
-void computeBarycentricCoordinate(int size, struct Point* vertex, struct Point pixel,double* lambdas)
+//Cotangent of the signed angle from (c - b) to (a - b): the sign is needed for pixels outside the shape
+double cotangent (struct Point a, struct Point b, struct Point c)
 {
-  lambdas[0] = ((vertex[1].y - vertex[2].y) * (pixel.x - vertex[2].x) + (vertex[2].x - vertex[1].x) * (pixel.y - vertex[2].y)) /
-     ((vertex[1].y - vertex[2].y) * (vertex[0].x - vertex[2].x) + (vertex[2].x - vertex[1].x) * (vertex[0].y - vertex[2].y)); 
-  lambdas[1] = ((vertex[2].y - vertex[0].y) * (pixel.x - vertex[2].x) + (vertex[0].x - vertex[2].x) * (pixel.y - vertex[2].y)) /
-     ((vertex[1].y - vertex[2].y) * (vertex[0].x - vertex[2].x) + (vertex[2].x - vertex[1].x) * (vertex[0].y - vertex[2].y));
-  lambdas[2] = 1 - lambdas[0] - lambdas[1];
+  struct Vector2D ba = {a.x - b.x, a.y - b.y};
+  struct Vector2D bc = {c.x - b.x, c.y - b.y};
+  return scalarProduct(bc,ba) / crossProduct(bc, ba);
 }
 
+double scalarProduct(struct Vector2D a, struct Vector2D b)
+{
+  return a.x * b.x + a.y * b.y;
+}
+
+double crossProduct(struct Vector2D a, struct Vector2D b)
+{
+  return a.x * b.y - b.x * a.y;
+}
+
+ double normL2(struct Vector2D a)
+ {
+   return sqrt(a.x * a.x + a.y * a.y);
+ }
+ 
+ void computeBarycentric(int size, struct Point* vertex, struct Point pixel, double* lambdas)
+ {
+   double weigthSum = 0;
+   for(int i = 0; i < size; i++)
+     {
+       struct Point prev = vertex[(i + size - 1) % size];
+       struct Point next = vertex[(i + 1) % size];
+       struct Vector2D pixelVertex = {pixel.x - vertex[i].x,pixel.y - vertex[i].y};
+       //Both angles are oriented the same way (next -> pixel -> prev)
+       lambdas[i] = (cotangent(prev,vertex[i],pixel) + cotangent(pixel,vertex[i],next)) /
+	            pow(normL2(pixelVertex),2);
+       weigthSum += lambdas[i];
+     }
+   for(int i = 0; i < size;i++)
+     {
+       lambdas[i] /= weigthSum;
+     }
+ }
